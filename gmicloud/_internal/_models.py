@@ -285,6 +285,7 @@ class TemplateData(BaseModel):
     tags: Optional[List[str]] = None  # Tags associated with the artifact template.
     volume_path: Optional[str] = ""  # Path to the volume where the artifact is stored.
     env_parameters: Optional[List["EnvParameter"]] = None  # Added missing field
+    model_description: Optional[str] = ""  # Description of the model in the template.
 
 
 class ModelParameter(BaseModel):
