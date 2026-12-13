@@ -42,12 +42,14 @@ class IAMClient:
         Returns True if login is successful, otherwise False.
         """
         try:
-            # Check config refresh token is available and is not expired, if yes ,refresh it
+            # Check config refresh token is available and is not expired, if yes, refresh it.
+            # Fall back to full login if there is no saved token or refreshing fails.
+            refreshed = False
             temp_refresh_token = get_user_refresh_token_from_system_config(self._email)
             if temp_refresh_token and not is_refresh_token_expired(temp_refresh_token):
                 self._refresh_token = temp_refresh_token
-                self.refresh_token()
-            else:
+                refreshed = self.refresh_token()
+            if not refreshed:
                 custom_headers = {CLIENT_ID_HEADER: self._client_id}
                 req = AuthTokenRequest(email=self._email, password=self._password)
                 auth_tokens_result = self.client.post("/me/auth-tokens", custom_headers, req.model_dump())

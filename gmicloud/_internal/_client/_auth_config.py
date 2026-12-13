@@ -21,8 +21,13 @@ def _read_config_file()->dict|None:
         return None
     with lock:
         # open the config file, read mode with lock
-        with open(config_file_path,"r") as fr:
-            return json.loads(fr.read())
+        try:
+            with open(config_file_path,"r") as fr:
+                data = json.loads(fr.read())
+                return data if isinstance(data, dict) else None
+        except (OSError, json.JSONDecodeError) as e:
+            logger.error("read config file wrong: %s", e)
+            return None
 
 
 def _write_config_file(config_file_path:str,config_dic:dict)->None:
@@ -44,13 +49,11 @@ def write_user_refresh_token_to_system_config(email:str,refresh_token:str)->bool
             config_dic = { email : {"refresh_token": refresh_token} }
             _write_config_file(config_file_path,config_dic)
         else:
-            config_dic = _read_config_file()
-            if not config_dic.get(email):
-                config_dic[email] = dict()
+            config_dic = _read_config_file() or {}
             config_dic[email] = {"refresh_token": refresh_token}
             _write_config_file(config_file_path,config_dic)
     except Exception as e:
-        logger.error("write file wrong :", e)
+        logger.error("write file wrong: %s", e)
         return False
     return True
 
@@ -73,6 +76,6 @@ def is_refresh_token_expired(refresh_token:str)->bool:
     try:
         refresh_token_time = _parese_refresh_token(refresh_token)['exp']
     except Exception as e:
-        logger.error("parse refresh token wrong :", e)
+        logger.error("parse refresh token wrong: %s", e)
         return True
     return refresh_token_time < time.time()
